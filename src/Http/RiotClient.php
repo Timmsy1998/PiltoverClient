@@ -43,6 +43,14 @@ class RiotClient implements RiotClientContract
                 throw new \InvalidArgumentException('Credentials must not contain whitespace or control characters.');
             }
         }
+        $this->configureRouting($platform, $regional, $platformTpl, $regionalTpl);
+        $namespace = hash('sha256', serialize([$apiKey, $tournamentApiKey, $rsoAccessToken]));
+        $this->transport = new JsonTransport($namespace, $timeout, $maxRetries, $maxWaitSeconds,
+            $rateLimiter, $handler, $clock, $sleep, $cache, $cacheTtl, $validateResponses, $onEvent);
+    }
+
+    private function configureRouting(string $platform, ?string $regional, string $platformTpl, string $regionalTpl): void
+    {
         $platform = match (strtolower($platform)) {
             'ph2', 'th2' => 'sg2',
             default => strtolower($platform),
@@ -56,9 +64,33 @@ class RiotClient implements RiotClientContract
             'account' => Routing::host($regionalTpl, 'regional', $regional === 'sea' ? 'asia' : $regional),
             'tournament' => 'https://americas.api.riotgames.com',
         ];
-        $namespace = hash('sha256', serialize([$apiKey, $tournamentApiKey, $rsoAccessToken]));
-        $this->transport = new JsonTransport($namespace, $timeout, $maxRetries, $maxWaitSeconds,
-            $rateLimiter, $handler, $clock, $sleep, $cache, $cacheTtl, $validateResponses, $onEvent);
+    }
+
+    public function forPlatform(string $platform, ?string $regional = null): static
+    {
+        $client = clone $this;
+        $client->configureRouting($platform, $regional, 'https://{platform}.api.riotgames.com', 'https://{regional}.api.riotgames.com');
+        return $client;
+    }
+
+    public function rankByPuuid(string $puuid): array
+    {
+        $entries = $this->leagueEntriesByPuuid($puuid);
+        $result = ['solo' => null, 'flex' => null, 'entries' => $entries];
+        foreach ($entries as $entry) {
+            $queue = match ($entry['queueType'] ?? null) {
+                'RANKED_SOLO_5x5' => 'solo',
+                'RANKED_FLEX_SR' => 'flex',
+                default => null,
+            };
+            if ($queue && $result[$queue] === null) {
+                $wins = $entry['wins'] ?? 0;
+                $games = $wins + ($entry['losses'] ?? 0);
+                $entry['winRate'] = $games > 0 ? round($wins / $games * 100, 2) : 0;
+                $result[$queue] = $entry;
+            }
+        }
+        return $result;
     }
 
     public function clearCache(): void
@@ -123,7 +155,7 @@ class RiotClient implements RiotClientContract
         $scope = hash('sha256', $credential) . ':' . $host;
         $headers = ['Accept' => 'application/json', 'User-Agent' => 'PiltoverClient/' . trim(file_get_contents(__DIR__ . '/../../VERSION'))];
         $headers[$definition['auth'] === 'rso' ? 'Authorization' : 'X-Riot-Token'] = $definition['auth'] === 'rso' ? 'Bearer ' . $credential : $credential;
-        $options = ['headers' => $headers, 'query' => $query];
+        $options = ['headers' => $headers, 'query' => $query, 'piltover' => compact('endpoint', 'path', 'query', 'body')];
         if ($body !== null) {
             $options['json'] = $body;
         }

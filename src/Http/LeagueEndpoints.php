@@ -15,8 +15,11 @@ trait LeagueEndpoints
         return $this->call('account-v1.getByPuuidEsports', ['puuid' => $puuid], [], null);
     }
 
-    public function accountByRiotId(string $gameName, string $tagLine): array
+    public function accountByRiotId(string $gameName, ?string $tagLine = null): array
     {
+        if ($tagLine === null) {
+            [$gameName, $tagLine] = array_pad(explode('#', $gameName, 2), 2, '');
+        }
         return $this->call('account-v1.getByRiotId', ['gameName' => $gameName, 'tagLine' => $tagLine], [], null);
     }
 
