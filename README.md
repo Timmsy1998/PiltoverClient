@@ -2,17 +2,14 @@
 
 A Composer package for Riot's League of Legends developer APIs, usable in plain PHP and Laravel. PHP 8.2+ is required. Laravel is optional.
 
-This checkout covers **53 operation IDs across 50 distinct routes and 14 API families**. The [catalogue](docs/endpoints.md) includes three esports aliases for Account operations. [Data Dragon](docs/riftjs.md#data-dragon) provides public game content separately.
+Version 3 covers **53 operation IDs across 50 distinct routes and 14 API families**. The [catalogue](docs/endpoints.md) includes three esports aliases for Account operations. [Data Dragon](docs/riftjs.md#data-dragon) provides public game content separately.
 
 **Upgrading from v2** — Replace `replaysByPuuid($puuid)` with `matchReplays()` on a client with the player's RSO token. Pagination and tournament inputs are checked locally. See [RiftJS alignment and migration](docs/riftjs.md) for new features and compatibility details.
 
 ## Install
 
-To use this unreleased checkout in a local Composer project, add its directory as a path repository and require the checked-out branch.
-
 ```sh
-composer config repositories.piltover path /path/to/PiltoverClient
-composer require 'timmsy/piltover-client:@dev'
+composer require timmsy/piltover-client:^3.0
 ```
 
 ## Plain PHP
