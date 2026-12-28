@@ -25,6 +25,10 @@ class DocumentationTest extends TestCase
         $count = 0;
         foreach ($spec['paths'] as $operations) { $count += count($operations); }
         self::assertSame(50, $count);
+        $account = $spec['paths']['/riot/account/v1/accounts/me']['get'];
+        self::assertSame('account-v1.getByAccessToken', $account['operationId']);
+        self::assertSame(['account-v1.getByAccessTokenEsports'], $account['x-operation-aliases']);
+        self::assertSame([['rso' => []]], $spec['paths']['/lol/match/v5/matches/replays']['get']['security']);
         self::assertArrayHasKey('post', $spec['paths']['/lol/tournament/v5/codes']);
         self::assertSame(trim(file_get_contents(__DIR__ . '/../../VERSION')), $spec['info']['version']);
         $this->get('/piltover/docs')->assertOk()->assertSee('/piltover/docs/openapi.json');

@@ -9,8 +9,11 @@ interface RiotClientContract
     public function endpoints(): array;
     public function call(string $endpoint, array $path = [], array $query = [], ?array $body = null): mixed;
     public function accountByPuuid(string $puuid): array;
+    public function esportsAccountByPuuid(string $puuid): array;
     public function accountByRiotId(string $gameName, string $tagLine): array;
+    public function esportsAccountByRiotId(string $gameName, string $tagLine): array;
     public function accountMe(): array;
+    public function esportsAccountMe(): array;
     public function activeShard(string $game, string $puuid): array;
     public function accountRegion(string $game, string $puuid): array;
     public function championMasteriesByPuuid(string $puuid): array;
@@ -40,7 +43,7 @@ interface RiotClientContract
     public function rsoMatchTimeline(string $matchId): array;
     public function platformStatus(): array;
     public function matchesByPuuid(string $puuid, array $params = []): array;
-    public function replaysByPuuid(string $puuid): array;
+    public function matchReplays(): array;
     public function matchById(string $matchId): array;
     public function matchTimeline(string $matchId): array;
     public function activeGameByPuuid(string $puuid): array;

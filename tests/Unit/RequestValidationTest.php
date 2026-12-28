@@ -14,6 +14,11 @@ class RequestValidationTest extends TestCase
 {
     public static function invalidCalls(): iterable
     {
+        yield ['match-v5.getMatchIdsByPUUID', ['puuid' => 'a'], ['count' => 101], null];
+        yield ['lol-rso-match-v1.getMatchIds', [], ['start' => -1], null];
+        yield ['tournament-stub-v5.registerProviderData', [], [], ['region' => 'EUW', 'url' => 'https://user@example.org']];
+        yield ['tournament-stub-v5.registerTournament', [], [], ['providerId' => 0]];
+        yield ['tournament-stub-v5.createTournamentCode', [], ['tournamentId' => 1], ['teamSize' => 6]];
         yield ['unknown.endpoint', [], [], null];
         yield ['match-v5.getMatch', [], [], null];
         yield ['match-v5.getMatch', ['matchId' => 'id', 'extra' => 'x'], [], null];
@@ -29,7 +34,7 @@ class RequestValidationTest extends TestCase
     public function test_invalid_inputs_fail_before_network(string $endpoint, array $path, array $query, ?array $body): void
     {
         $this->expectException(\InvalidArgumentException::class);
-        (new RiotClient('key'))->call($endpoint, $path, $query, $body);
+        (new RiotClient('key', rsoAccessToken: 'rso', handler: HandlerStack::create(new MockHandler())))->call($endpoint, $path, $query, $body);
     }
 
     public function test_header_injection_is_rejected(): void

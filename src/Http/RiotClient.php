@@ -47,7 +47,10 @@ class RiotClient implements RiotClientContract
         if (!is_finite($timeout) || $timeout <= 0 || !is_finite($maxWaitSeconds) || $maxWaitSeconds < 0 || $maxRetries < 0 || $maxRetries > 10) {
             throw new \InvalidArgumentException('Invalid timeout, wait budget, or retry count.');
         }
-        $platform = strtolower($platform);
+        $platform = match (strtolower($platform)) {
+            'ph2', 'th2' => 'sg2',
+            default => strtolower($platform),
+        };
         $derived = Routing::regionalFromPlatform($platform);
         $regional = Routing::validateRegional($regional ?: $derived);
         $this->hosts = [
@@ -88,7 +91,7 @@ class RiotClient implements RiotClientContract
         }
         $urlPath = $definition['path'];
         foreach ($path as $key => $value) {
-            if ((!is_string($value) && !is_int($value)) || (string) $value === '' || in_array((string) $value, ['.', '..'], true)) {
+            if ((!is_string($value) && !is_int($value)) || trim((string) $value) === '' || (is_int($value) && $value < 0) || in_array((string) $value, ['.', '..'], true)) {
                 throw new \InvalidArgumentException('Path parameters must be nonempty strings or integers, excluding dot segments.');
             }
             $urlPath = str_replace('{' . $key . '}', rawurlencode((string) $value), $urlPath);
@@ -105,6 +108,7 @@ class RiotClient implements RiotClientContract
         if ($definition['body'] !== ($body !== null)) {
             throw new \InvalidArgumentException($definition['body'] ? 'A JSON body is required.' : 'This endpoint does not accept a JSON body.');
         }
+        \Timmsy\PiltoverClient\Support\RequestValidator::validate($endpoint, $query, $body);
         $credential = match ($definition['auth']) {
             'rso' => $this->rsoAccessToken,
             'tournament' => $this->tournamentApiKey,
@@ -123,7 +127,7 @@ class RiotClient implements RiotClientContract
         }
         $waited = 0.0;
         for ($attempt = 0; ; $attempt++) {
-            while (($delay = $this->rateLimiter->reserve($scope, $endpoint, ($this->clock)())) > 0) {
+            while (($delay = $this->rateLimiter->reserve($scope, $definition['aliasOf'] ?? $endpoint, ($this->clock)())) > 0) {
                 $this->wait($delay, $waited, $endpoint);
             }
             try {
@@ -133,7 +137,7 @@ class RiotClient implements RiotClientContract
                 throw new TransportException('Riot API transport failed for ' . $endpoint . '.');
             }
             $now = ($this->clock)();
-            $this->rateLimiter->observe($scope, $endpoint, $response, $now);
+            $this->rateLimiter->observe($scope, $definition['aliasOf'] ?? $endpoint, $response, $now);
             $status = $response->getStatusCode();
             if ($status >= 200 && $status < 300) {
                 $raw = (string) $response->getBody();

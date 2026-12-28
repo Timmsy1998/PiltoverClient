@@ -42,10 +42,16 @@ class EndpointTransportTest extends TestCase
             $expectedPath = str_replace('{' . $key . '}', 'value%20%2F%23', $expectedPath);
         }
         if ($definition['body']) {
-            $arguments[] = ['name' => 'test'];
+            $arguments[] = $body = match (true) {
+                str_ends_with($definition['path'], '/providers') => ['region' => 'EUW', 'url' => 'https://example.org'],
+                str_ends_with($definition['path'], '/tournaments') => ['providerId' => 1],
+                $definition['method'] === 'PUT' => ['spectatorType' => 'ALL'],
+                default => ['teamSize' => 5, 'mapType' => 'SUMMONERS_RIFT', 'pickType' => 'DRAFT_MODE', 'spectatorType' => 'ALL'],
+            };
         }
         if ($definition['query']) {
-            $arguments[] = array_fill_keys(array_column($definition['query'], 'name'), 1);
+            $arguments[] = array_intersect_key(['type' => 'ranked'], array_column($definition['query'], null, 'name'))
+                + array_fill_keys(array_column($definition['query'], 'name'), 1);
         }
         $client->{$definition['helper']}(...$arguments);
         $request = $history[0]['request'];
@@ -65,7 +71,7 @@ class EndpointTransportTest extends TestCase
             self::assertFalse($request->hasHeader('Authorization'));
         }
         if ($definition['body']) {
-            self::assertSame(['name' => 'test'], json_decode((string) $request->getBody(), true));
+            self::assertSame($body, json_decode((string) $request->getBody(), true));
         }
         self::assertStringNotContainsString('-key', (string) $request->getUri());
     }
@@ -117,6 +123,20 @@ class EndpointTransportTest extends TestCase
         } catch (RateLimitException $e) {
             self::assertSame(5.0, $e->retryAfter);
             self::assertSame('service', $e->limitType);
+        }
+    }
+
+    public function test_merged_platforms_and_replays(): void
+    {
+        self::assertCount(53, Endpoints::all());
+        foreach (['PH2', 'th2'] as $platform) {
+            $mock = new MockHandler([new Response(200, [], '{}'), new Response(200, [], '{}')]);
+            $client = new RiotClient('key', $platform, rsoAccessToken: 'token', handler: HandlerStack::create($mock));
+            $client->platformStatus();
+            self::assertSame('sg2.api.riotgames.com', $mock->getLastRequest()->getUri()->getHost());
+            $client->matchReplays();
+            self::assertSame('https://sea.api.riotgames.com/lol/match/v5/matches/replays', (string) $mock->getLastRequest()->getUri());
+            self::assertSame('Bearer token', $mock->getLastRequest()->getHeaderLine('Authorization'));
         }
     }
 

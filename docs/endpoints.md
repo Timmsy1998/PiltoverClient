@@ -1,14 +1,17 @@
 # Endpoint catalogue
 
-Reviewed against [Riot's reference](https://developer.riotgames.com/apis/) on 2026-10-08.
+Aligned with the RiftJS 4 catalogue. Esports aliases share the corresponding Account routes.
 
 Use named methods or `call(operationId, path, query, body)`. Query arrays are optional except where Riot requires a parameter. Tournament helpers take body then query; updates take code then body.
 
 | Operation ID | PHP method | HTTP | Route | Authentication |
 | --- | --- | --- | --- | --- |
 | `account-v1.getByPuuid` | `accountByPuuid()` | GET `/riot/account/v1/accounts/by-puuid/{puuid}` | account | api |
+| `account-v1.getByPuuidEsports` | `esportsAccountByPuuid()` | GET `/riot/account/v1/accounts/by-puuid/{puuid}` | account | api |
 | `account-v1.getByRiotId` | `accountByRiotId()` | GET `/riot/account/v1/accounts/by-riot-id/{gameName}/{tagLine}` | account | api |
+| `account-v1.getByRiotIdEsports` | `esportsAccountByRiotId()` | GET `/riot/account/v1/accounts/by-riot-id/{gameName}/{tagLine}` | account | api |
 | `account-v1.getByAccessToken` | `accountMe()` | GET `/riot/account/v1/accounts/me` | account | rso |
+| `account-v1.getByAccessTokenEsports` | `esportsAccountMe()` | GET `/riot/account/v1/accounts/me` | account | rso |
 | `account-v1.getActiveShard` | `activeShard()` | GET `/riot/account/v1/active-shards/by-game/{game}/by-puuid/{puuid}` | account | api |
 | `account-v1.getActiveRegion` | `accountRegion()` | GET `/riot/account/v1/region/by-game/{game}/by-puuid/{puuid}` | account | api |
 | `champion-mastery-v4.getAllChampionMasteriesByPUUID` | `championMasteriesByPuuid()` | GET `/lol/champion-mastery/v4/champion-masteries/by-puuid/{encryptedPUUID}` | platform | api |
@@ -38,7 +41,7 @@ Use named methods or `call(operationId, path, query, body)`. Query arrays are op
 | `lol-rso-match-v1.getTimeline` | `rsoMatchTimeline()` | GET `/lol/rso-match/v1/matches/{matchId}/timeline` | regional | rso |
 | `lol-status-v4.getPlatformData` | `platformStatus()` | GET `/lol/status/v4/platform-data` | platform | api |
 | `match-v5.getMatchIdsByPUUID` | `matchesByPuuid()` | GET `/lol/match/v5/matches/by-puuid/{puuid}/ids` | regional | api |
-| `match-v5.getReplay` | `replaysByPuuid()` | GET `/lol/match/v5/matches/by-puuid/{puuid}/replays` | regional | api |
+| `match-v5.getReplayByAccessToken` | `matchReplays()` | GET `/lol/match/v5/matches/replays` | regional | rso |
 | `match-v5.getMatch` | `matchById()` | GET `/lol/match/v5/matches/{matchId}` | regional | api |
 | `match-v5.getTimeline` | `matchTimeline()` | GET `/lol/match/v5/matches/{matchId}/timeline` | regional | api |
 | `spectator-v5.getCurrentGameInfoByPuuid` | `activeGameByPuuid()` | GET `/lol/spectator/v5/active-games/by-summoner/{encryptedPUUID}` | platform | api |

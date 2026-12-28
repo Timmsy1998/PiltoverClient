@@ -10,14 +10,29 @@ trait LeagueEndpoints
         return $this->call('account-v1.getByPuuid', ['puuid' => $puuid], [], null);
     }
 
+    public function esportsAccountByPuuid(string $puuid): array
+    {
+        return $this->call('account-v1.getByPuuidEsports', ['puuid' => $puuid], [], null);
+    }
+
     public function accountByRiotId(string $gameName, string $tagLine): array
     {
         return $this->call('account-v1.getByRiotId', ['gameName' => $gameName, 'tagLine' => $tagLine], [], null);
     }
 
+    public function esportsAccountByRiotId(string $gameName, string $tagLine): array
+    {
+        return $this->call('account-v1.getByRiotIdEsports', ['gameName' => $gameName, 'tagLine' => $tagLine], [], null);
+    }
+
     public function accountMe(): array
     {
         return $this->call('account-v1.getByAccessToken', [], [], null);
+    }
+
+    public function esportsAccountMe(): array
+    {
+        return $this->call('account-v1.getByAccessTokenEsports', [], [], null);
     }
 
     public function activeShard(string $game, string $puuid): array
@@ -165,9 +180,9 @@ trait LeagueEndpoints
         return $this->call('match-v5.getMatchIdsByPUUID', ['puuid' => $puuid], $params, null);
     }
 
-    public function replaysByPuuid(string $puuid): array
+    public function matchReplays(): array
     {
-        return $this->call('match-v5.getReplay', ['puuid' => $puuid], [], null);
+        return $this->call('match-v5.getReplayByAccessToken', [], [], null);
     }
 
     public function matchById(string $matchId): array

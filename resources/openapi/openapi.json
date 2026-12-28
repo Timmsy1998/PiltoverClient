@@ -61,6 +61,9 @@
                             }
                         }
                     }
+                ],
+                "x-operation-aliases": [
+                    "account-v1.getByPuuidEsports"
                 ]
             }
         },
@@ -117,6 +120,9 @@
                             }
                         }
                     }
+                ],
+                "x-operation-aliases": [
+                    "account-v1.getByRiotIdEsports"
                 ]
             }
         },
@@ -156,6 +162,9 @@
                             }
                         }
                     }
+                ],
+                "x-operation-aliases": [
+                    "account-v1.getByAccessTokenEsports"
                 ]
             }
         },
@@ -381,7 +390,7 @@
                         "in": "query",
                         "required": false,
                         "schema": {
-                            "type": "string"
+                            "type": "integer"
                         }
                     }
                 ],
@@ -691,7 +700,7 @@
                         "in": "query",
                         "required": false,
                         "schema": {
-                            "type": "string"
+                            "type": "integer"
                         }
                     }
                 ],
@@ -829,7 +838,7 @@
                         "in": "query",
                         "required": false,
                         "schema": {
-                            "type": "string"
+                            "type": "integer"
                         }
                     }
                 ],
@@ -1055,7 +1064,7 @@
                         "in": "query",
                         "required": false,
                         "schema": {
-                            "type": "string"
+                            "type": "integer"
                         }
                     }
                 ],
@@ -1169,7 +1178,7 @@
                         "in": "query",
                         "required": false,
                         "schema": {
-                            "type": "string"
+                            "type": "integer"
                         }
                     },
                     {
@@ -1177,7 +1186,7 @@
                         "in": "query",
                         "required": false,
                         "schema": {
-                            "type": "string"
+                            "type": "integer"
                         }
                     },
                     {
@@ -1193,7 +1202,7 @@
                         "in": "query",
                         "required": false,
                         "schema": {
-                            "type": "string"
+                            "type": "integer"
                         }
                     },
                     {
@@ -1201,7 +1210,7 @@
                         "in": "query",
                         "required": false,
                         "schema": {
-                            "type": "string"
+                            "type": "integer"
                         }
                     },
                     {
@@ -1209,7 +1218,7 @@
                         "in": "query",
                         "required": false,
                         "schema": {
-                            "type": "string"
+                            "type": "integer"
                         }
                     }
                 ],
@@ -1390,7 +1399,7 @@
                         "in": "query",
                         "required": false,
                         "schema": {
-                            "type": "string"
+                            "type": "integer"
                         }
                     },
                     {
@@ -1398,7 +1407,7 @@
                         "in": "query",
                         "required": false,
                         "schema": {
-                            "type": "string"
+                            "type": "integer"
                         }
                     },
                     {
@@ -1406,7 +1415,7 @@
                         "in": "query",
                         "required": false,
                         "schema": {
-                            "type": "string"
+                            "type": "integer"
                         }
                     },
                     {
@@ -1422,7 +1431,7 @@
                         "in": "query",
                         "required": false,
                         "schema": {
-                            "type": "string"
+                            "type": "integer"
                         }
                     },
                     {
@@ -1430,7 +1439,7 @@
                         "in": "query",
                         "required": false,
                         "schema": {
-                            "type": "string"
+                            "type": "integer"
                         }
                     }
                 ],
@@ -1460,28 +1469,19 @@
                 ]
             }
         },
-        "/lol/match/v5/matches/by-puuid/{puuid}/replays": {
+        "/lol/match/v5/matches/replays": {
             "get": {
-                "operationId": "match-v5.getReplay",
-                "summary": "replaysByPuuid",
+                "operationId": "match-v5.getReplayByAccessToken",
+                "summary": "matchReplays",
                 "tags": [
                     "match-v5"
                 ],
                 "security": [
                     {
-                        "apiKey": []
+                        "rso": []
                     }
                 ],
-                "parameters": [
-                    {
-                        "name": "puuid",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "type": "string"
-                        }
-                    }
-                ],
+                "parameters": [],
                 "responses": {
                     "200": {
                         "description": "Riot JSON response; see official DTO documentation."
@@ -1727,7 +1727,7 @@
                         "in": "query",
                         "required": false,
                         "schema": {
-                            "type": "string"
+                            "type": "integer"
                         }
                     },
                     {
@@ -1735,7 +1735,7 @@
                         "in": "query",
                         "required": true,
                         "schema": {
-                            "type": "string"
+                            "type": "integer"
                         }
                     }
                 ],
@@ -1970,7 +1970,7 @@
                         "in": "query",
                         "required": true,
                         "schema": {
-                            "type": "string"
+                            "type": "integer"
                         }
                     },
                     {
@@ -1978,7 +1978,7 @@
                         "in": "query",
                         "required": false,
                         "schema": {
-                            "type": "string"
+                            "type": "integer"
                         }
                     }
                 ],

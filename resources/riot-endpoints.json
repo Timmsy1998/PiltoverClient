@@ -9,6 +9,17 @@
     "query": [],
     "body": false
   },
+  "account-v1.getByPuuidEsports": {
+    "method": "GET",
+    "path": "/riot/account/v1/accounts/by-puuid/{puuid}",
+    "route": "account",
+    "auth": "api",
+    "helper": "esportsAccountByPuuid",
+    "return": "array",
+    "query": [],
+    "body": false,
+    "aliasOf": "account-v1.getByPuuid"
+  },
   "account-v1.getByRiotId": {
     "method": "GET",
     "path": "/riot/account/v1/accounts/by-riot-id/{gameName}/{tagLine}",
@@ -19,6 +30,17 @@
     "query": [],
     "body": false
   },
+  "account-v1.getByRiotIdEsports": {
+    "method": "GET",
+    "path": "/riot/account/v1/accounts/by-riot-id/{gameName}/{tagLine}",
+    "route": "account",
+    "auth": "api",
+    "helper": "esportsAccountByRiotId",
+    "return": "array",
+    "query": [],
+    "body": false,
+    "aliasOf": "account-v1.getByRiotId"
+  },
   "account-v1.getByAccessToken": {
     "method": "GET",
     "path": "/riot/account/v1/accounts/me",
@@ -28,6 +50,17 @@
     "return": "array",
     "query": [],
     "body": false
+  },
+  "account-v1.getByAccessTokenEsports": {
+    "method": "GET",
+    "path": "/riot/account/v1/accounts/me",
+    "route": "account",
+    "auth": "rso",
+    "helper": "esportsAccountMe",
+    "return": "array",
+    "query": [],
+    "body": false,
+    "aliasOf": "account-v1.getByAccessToken"
   },
   "account-v1.getActiveShard": {
     "method": "GET",
@@ -389,12 +422,12 @@
     ],
     "body": false
   },
-  "match-v5.getReplay": {
+  "match-v5.getReplayByAccessToken": {
     "method": "GET",
-    "path": "/lol/match/v5/matches/by-puuid/{puuid}/replays",
+    "path": "/lol/match/v5/matches/replays",
     "route": "regional",
-    "auth": "api",
-    "helper": "replaysByPuuid",
+    "auth": "rso",
+    "helper": "matchReplays",
     "return": "array",
     "query": [],
     "body": false
