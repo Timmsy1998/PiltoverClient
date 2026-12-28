@@ -10,7 +10,9 @@ use Timmsy\PiltoverClient\Support\Routing;
 
 class RiotClient implements RiotClientContract
 {
-    use LeagueEndpoints;
+    use LeagueEndpoints, MatchHistory;
+
+    private string $regional;
 
     private JsonTransport $transport;
     private array $hosts;
@@ -46,7 +48,7 @@ class RiotClient implements RiotClientContract
             default => strtolower($platform),
         };
         $derived = Routing::regionalFromPlatform($platform);
-        $regional = Routing::validateRegional($regional ?: $derived);
+        $this->regional = $regional = Routing::validateRegional($regional ?: $derived);
         $this->hosts = [
             'platform' => Routing::host($platformTpl, 'platform', $platform),
             'regional' => Routing::host($regionalTpl, 'regional', $regional),

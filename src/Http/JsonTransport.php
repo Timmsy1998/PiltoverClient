@@ -54,6 +54,11 @@ final class JsonTransport
         $this->http = new Client($options);
     }
 
+    public function now(): int
+    {
+        return (int) ($this->clock)();
+    }
+
     public function clearCache(): void
     {
         try {
