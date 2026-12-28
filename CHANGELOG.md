@@ -7,6 +7,20 @@ and this project adheres to **[Semantic Versioning](https://semver.org/spec/v2.0
 
 ---
 
+## [3.0.0] — 2026-12-28
+
+- docs: install Piltover Client 3 from Packagist
+- fix(deps): require patched Guzzle and PSR-7 releases
+- docs: explain RiftJS parity, migration and synchronous workflows
+- feat(rate-limit): pace startup requests and isolate method cooldowns
+- test(parity): compare RiftJS catalogue and response schemas offline
+- feat(client): add platform overrides, rank summaries and offline endpoint fixtures
+- feat(laravel): coordinate rate limits and scoped response caching across workers
+- feat(matches): stream history and resume checkpointed imports and incremental sync
+- feat(data-dragon): add patch-aware content, ID lookups and asset URLs
+- feat(transport): share JSON handling, schema validation, scoped caching and diagnostics
+- feat(api)!: align 53 RiftJS operations, SEA routing and request validation
+
 ## [2.0.0] — 2026-10-08
 
 ### Added

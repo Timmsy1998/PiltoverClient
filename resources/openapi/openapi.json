@@ -2,7 +2,7 @@
     "openapi": "3.1.0",
     "info": {
         "title": "PiltoverClient Riot endpoint reference",
-        "version": "2.0.0",
+        "version": "3.0.0",
         "description": "Remote Riot APIs, not routes exposed by your Laravel application. Response DTOs are defined in Riot documentation."
     },
     "servers": [
