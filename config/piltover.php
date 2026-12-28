@@ -13,6 +13,8 @@ return [
     'timeout' => (float) env('RIOT_TIMEOUT', 10),
     'max_retries' => 2,
     'max_wait_seconds' => 30,
+    'validate_responses' => env('PILTOVER_VALIDATE_RESPONSES', false),
+    'cache_ttl' => 60,
     'docs' => [
         'enabled' => env('PILTOVER_DOCS_ENABLED', false),
         'path' => env('PILTOVER_DOCS_PATH', 'piltover/docs'),

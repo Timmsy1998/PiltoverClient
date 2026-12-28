@@ -2,13 +2,8 @@
 
 namespace Timmsy\PiltoverClient\Http;
 
-use GuzzleHttp\Client;
-use GuzzleHttp\Exception\GuzzleException;
+use Timmsy\PiltoverClient\Cache\ResponseCache;
 use Timmsy\PiltoverClient\Contracts\RiotClientContract;
-use Timmsy\PiltoverClient\Exceptions\RateLimitException;
-use Timmsy\PiltoverClient\Exceptions\RiotApiException;
-use Timmsy\PiltoverClient\Exceptions\TransportException;
-use Timmsy\PiltoverClient\RateLimit\InMemoryRateLimiter;
 use Timmsy\PiltoverClient\RateLimit\RateLimiter;
 use Timmsy\PiltoverClient\Support\Endpoints;
 use Timmsy\PiltoverClient\Support\Routing;
@@ -17,11 +12,9 @@ class RiotClient implements RiotClientContract
 {
     use LeagueEndpoints;
 
-    private Client $http;
+    private JsonTransport $transport;
     private array $hosts;
-    private RateLimiter $rateLimiter;
-    private \Closure $clock;
-    private \Closure $sleep;
+    private bool $useCache = true;
 
     public function __construct(
         #[\SensitiveParameter] private string $apiKey,
@@ -38,14 +31,15 @@ class RiotClient implements RiotClientContract
         ?callable $handler = null,
         ?callable $clock = null,
         ?callable $sleep = null,
+        ?ResponseCache $cache = null,
+        int $cacheTtl = 60,
+        bool $validateResponses = false,
+        ?callable $onEvent = null,
     ) {
         foreach ([$apiKey, $tournamentApiKey, $rsoAccessToken] as $credential) {
             if ($credential !== null && preg_match('/[\x00-\x20\x7f]/', $credential)) {
                 throw new \InvalidArgumentException('Credentials must not contain whitespace or control characters.');
             }
-        }
-        if (!is_finite($timeout) || $timeout <= 0 || !is_finite($maxWaitSeconds) || $maxWaitSeconds < 0 || $maxRetries < 0 || $maxRetries > 10) {
-            throw new \InvalidArgumentException('Invalid timeout, wait budget, or retry count.');
         }
         $platform = match (strtolower($platform)) {
             'ph2', 'th2' => 'sg2',
@@ -60,15 +54,21 @@ class RiotClient implements RiotClientContract
             'account' => Routing::host($regionalTpl, 'regional', $regional === 'sea' ? 'asia' : $regional),
             'tournament' => 'https://americas.api.riotgames.com',
         ];
-        $this->rateLimiter = $rateLimiter ?? new InMemoryRateLimiter();
-        $this->clock = \Closure::fromCallable($clock ?? static fn () => microtime(true));
-        $this->sleep = \Closure::fromCallable($sleep ?? static fn (float $seconds) => usleep((int) ceil($seconds * 1_000_000)));
-        $options = ['timeout' => $timeout, 'connect_timeout' => min(5.0, $timeout),
-            'http_errors' => false, 'allow_redirects' => false, 'verify' => true];
-        if ($handler !== null) {
-            $options['handler'] = $handler;
-        }
-        $this->http = new Client($options);
+        $namespace = hash('sha256', serialize([$apiKey, $tournamentApiKey, $rsoAccessToken]));
+        $this->transport = new JsonTransport($namespace, $timeout, $maxRetries, $maxWaitSeconds,
+            $rateLimiter, $handler, $clock, $sleep, $cache, $cacheTtl, $validateResponses, $onEvent);
+    }
+
+    public function clearCache(): void
+    {
+        $this->transport->clearCache();
+    }
+
+    public function withoutCache(): static
+    {
+        $client = clone $this;
+        $client->useCache = false;
+        return $client;
     }
 
     public function ping(): string
@@ -125,60 +125,8 @@ class RiotClient implements RiotClientContract
         if ($body !== null) {
             $options['json'] = $body;
         }
-        $waited = 0.0;
-        for ($attempt = 0; ; $attempt++) {
-            while (($delay = $this->rateLimiter->reserve($scope, $definition['aliasOf'] ?? $endpoint, ($this->clock)())) > 0) {
-                $this->wait($delay, $waited, $endpoint);
-            }
-            try {
-                $response = $this->http->request($definition['method'], $host . $urlPath, $options);
-            } catch (GuzzleException) {
-                // Transport failures may have sent a write. Never retry them or expose the original request.
-                throw new TransportException('Riot API transport failed for ' . $endpoint . '.');
-            }
-            $now = ($this->clock)();
-            $this->rateLimiter->observe($scope, $definition['aliasOf'] ?? $endpoint, $response, $now);
-            $status = $response->getStatusCode();
-            if ($status >= 200 && $status < 300) {
-                $raw = (string) $response->getBody();
-                if ($status === 204 || trim($raw) === '') {
-                    return null;
-                }
-                try {
-                    return json_decode($raw, true, 512, JSON_THROW_ON_ERROR);
-                } catch (\JsonException) {
-                    throw new \UnexpectedValueException('Riot returned invalid JSON for ' . $endpoint . '.');
-                }
-            }
-            $safeRetry = $definition['method'] === 'GET' && $attempt < $this->maxRetries;
-            if ($status === 429) {
-                $delay = InMemoryRateLimiter::retryAfter($response, $now);
-                $type = $response->getHeaderLine('X-Rate-Limit-Type');
-                $type = in_array($type, ['application', 'method', 'service'], true) ? $type : 'unknown';
-                if (!$safeRetry || $waited + $delay > $this->maxWaitSeconds) {
-                    throw new RateLimitException($endpoint, $delay, $type);
-                }
-                // The limiter retains Retry-After, so the next reservation waits even on a later call.
-                continue;
-            }
-            if ($safeRetry && in_array($status, [500, 502, 503, 504], true)) {
-                $delay = max(2 ** $attempt, $response->hasHeader('Retry-After') ? InMemoryRateLimiter::retryAfter($response, $now) : 0);
-                if ($waited + $delay <= $this->maxWaitSeconds) {
-                    $this->wait($delay, $waited, $endpoint);
-                    continue;
-                }
-            }
-            throw new RiotApiException($status, $endpoint);
-        }
-    }
-
-    private function wait(float $delay, float &$waited, string $endpoint): void
-    {
-        if (!is_finite($delay) || $waited + $delay > $this->maxWaitSeconds) {
-            throw new RateLimitException($endpoint, $delay);
-        }
-        ($this->sleep)($delay);
-        $waited += $delay;
+        return $this->transport->request($endpoint, $definition['aliasOf'] ?? $endpoint, $definition['method'],
+            $scope, $host . $urlPath, $options, $this->useCache);
     }
 
     public function __debugInfo(): array

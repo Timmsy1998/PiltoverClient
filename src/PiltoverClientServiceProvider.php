@@ -2,6 +2,7 @@
 
 namespace Timmsy\PiltoverClient;
 
+use Timmsy\PiltoverClient\Cache\ResponseCache;
 use Illuminate\Support\ServiceProvider;
 use Timmsy\PiltoverClient\Contracts\RiotClientContract;
 use Timmsy\PiltoverClient\Http\RiotClient;
@@ -27,6 +28,9 @@ class PiltoverClientServiceProvider extends ServiceProvider
                 rsoAccessToken: $cfg["rso_access_token"] ?? null,
                 maxRetries: (int) ($cfg["max_retries"] ?? 2),
                 maxWaitSeconds: (float) ($cfg["max_wait_seconds"] ?? 30),
+                cache: $app->bound(ResponseCache::class) ? $app->make(ResponseCache::class) : null,
+                cacheTtl: (int) ($cfg["cache_ttl"] ?? 60),
+                validateResponses: (bool) ($cfg["validate_responses"] ?? false),
                 rateLimiter: $app->bound(\Timmsy\PiltoverClient\RateLimit\RateLimiter::class)
                     ? $app->make(\Timmsy\PiltoverClient\RateLimit\RateLimiter::class) : null,
             );
