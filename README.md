@@ -2,28 +2,18 @@
 
 A Composer package for Riot's League of Legends developer APIs, usable in plain PHP and Laravel. PHP 8.2+ is required. Laravel is optional.
 
-Version 2 covers **50 distinct operations across 14 API families**, reviewed against [Riot's current API reference](https://developer.riotgames.com/apis/): account, summoner, champion rotation, champion mastery, league, league-exp, clash, challenges, status, spectator, match, RSO match, tournament and tournament-stub. See the [complete method catalogue](docs/endpoints.md). This scope is the developer portal; Data Dragon, local game/replay APIs and the unsupported League Client API are separate services.
+This checkout covers **53 operation IDs across 50 distinct routes and 14 API families**. The [catalogue](docs/endpoints.md) includes three esports aliases for Account operations. [Data Dragon](docs/riftjs.md#data-dragon) provides public game content separately.
+
+**Upgrading from v2** — Replace `replaysByPuuid($puuid)` with `matchReplays()` on a client with the player's RSO token. Pagination and tournament inputs are checked locally. See [RiftJS alignment and migration](docs/riftjs.md) for new features and compatibility details.
 
 ## Install
 
-Once the release is published to Packagist:
+To use this unreleased checkout in a local Composer project, add its directory as a path repository and require the checked-out branch.
 
 ```sh
-composer require timmsy/piltover-client:^2.0
+composer config repositories.piltover path /path/to/PiltoverClient
+composer require 'timmsy/piltover-client:@dev'
 ```
-
-Until then, add the repository to your application's `composer.json`, then run the same command after the tag has been pushed:
-
-```json
-{
-  "repositories": [
-    { "type": "vcs", "url": "https://github.com/Timmsy1998/PiltoverClient" }
-  ],
-  "require": { "timmsy/piltover-client": "^2.0" }
-}
-```
-
-For local development, use a Composer `path` repository pointing to this checkout with `"options": {"versions": {"timmsy/piltover-client": "2.0.0"}}`. Composer handles autoloading and dependencies; manually copying source files is unnecessary.
 
 ## Plain PHP
 
@@ -47,7 +37,7 @@ $mastery = $client->championMasteryByPuuid($account['puuid'], 99);
 $challenger = $client->challengerLeague('RANKED_SOLO_5x5');
 ```
 
-JSON objects/lists return PHP arrays, integer responses return integers, and empty responses return `null`. Helpers accept encoded-safe raw IDs and optional query arrays. Riot validates request DTOs; follow the linked official reference for fields and permissions. Pagination is explicit: adjust `start`/`count` or `page` yourself to control API consumption.
+JSON objects/lists return PHP arrays, integer responses return integers, and empty responses return `null`. Helpers accept encoded-safe raw IDs and optional query arrays. Use integer query values for numeric fields. Page explicitly with `start` and `count` or use [lazy history, imports and incremental sync](docs/riftjs.md#match-history).
 
 Every operation also supports a catalogue call:
 
@@ -56,7 +46,7 @@ $timeline = $client->call('match-v5.getTimeline', ['matchId' => 'EUW1_123456']);
 $operations = $client->endpoints();
 ```
 
-Platforms derive their regional cluster automatically. Oceania and SEA matches use `sea`; account-v1 has three clusters, so SEA accounts use `asia`. `regional:` can explicitly override the derived cluster. Tournament APIs use the Americas cluster regardless of platform; the registration body selects the tournament's game region.
+Platforms derive their regional cluster automatically. Legacy PH2 and TH2 use SG2. Use `$client->forPlatform("na1")` to switch platforms for a call without changing the original client. Oceania and SEA matches use `sea`; account-v1 has three clusters, so SEA accounts use `asia`. `regional:` can explicitly override the derived cluster. Tournament APIs use the Americas cluster regardless of platform; the registration body selects the tournament's game region.
 
 ## Tournament APIs
 
@@ -92,7 +82,7 @@ Stub equivalents are `registerTournamentStubProvider`, `registerTournamentStub`,
 
 ## Riot Sign On
 
-RSO requires separate approval and an OAuth integration. Pass the player's bearer token for `accountMe()`, `summonerMe()`, `rsoMatchIds()`, `rsoMatchById()` and `rsoMatchTimeline()`:
+RSO requires separate approval and an OAuth integration. Pass the player's bearer token for `accountMe()`, `esportsAccountMe()`, `matchReplays()`, `summonerMe()`, `rsoMatchIds()`, `rsoMatchById()` and `rsoMatchTimeline()`:
 
 ```php
 $playerClient = new RiotClient(apiKey: '', platform: 'euw1', rsoAccessToken: $playerAccessToken);
@@ -122,7 +112,7 @@ try {
 }
 ```
 
-Use `maxRetries: 0, maxWaitSeconds: 0` for immediate rate-limit exceptions and queue-based scheduling. Rate limits depend on your key and host, rather than fixed development-key quotas. Limits are unknown until the first response, so coordinate startup bursts. Requests from other applications sharing the key also consume its allowance.
+Use `maxRetries: 0, maxWaitSeconds: 0` for immediate rate-limit exceptions and queue-based scheduling. Local pacing defaults to 20 requests per second and 100 per 120 seconds per credential and host. Pass `rateLimits: [1 => 10, 120 => 80]` to customize those windows or `[]` to rely on learned limits. `getRateLimitState()` returns local counters. Requests from other applications sharing the key also consume its allowance.
 
 The default limiter lives in one client instance. Share a limiter between clients, and use file storage for workers on the same machine:
 
@@ -135,7 +125,7 @@ $client = new RiotClient(
 );
 ```
 
-The directory must be private, outside the web root, with reliable local file locking. File reservations are atomic across processes, but do not coordinate separate servers. For distributed workers implement `RateLimit\RateLimiter` using atomic Redis/database transactions, including shared cooldowns. Store hashed credential scopes, never plaintext keys.
+The directory must be private, outside the web root, with reliable local file locking. File reservations are atomic across processes, but do not coordinate separate servers. For distributed Laravel workers use [shared cache and rate-limit adapters](docs/riftjs.md#shared-workers). Store hashed credential scopes, never plaintext keys.
 
 ## Laravel
 
@@ -168,6 +158,7 @@ Documentation routes are disabled by default. Enable `PILTOVER_DOCS_ENABLED=true
 composer install
 composer test
 composer generate
+php tools/check-riftjs.php /path/to/RiftJS
 composer check:endpoints
 composer release -- auto --dry-run
 composer release -- auto
