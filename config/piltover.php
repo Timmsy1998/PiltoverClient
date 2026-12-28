@@ -11,6 +11,7 @@ return [
         'regional' => 'https://{regional}.api.riotgames.com',
     ],
     'timeout' => (float) env('RIOT_TIMEOUT', 10),
+    'rate_limits' => [1 => 20, 120 => 100],
     'max_retries' => 2,
     'max_wait_seconds' => 30,
     'validate_responses' => env('PILTOVER_VALIDATE_RESPONSES', false),

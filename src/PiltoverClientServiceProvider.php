@@ -31,6 +31,7 @@ class PiltoverClientServiceProvider extends ServiceProvider
                 cache: $app->bound(ResponseCache::class) ? $app->make(ResponseCache::class) : null,
                 cacheTtl: (int) ($cfg["cache_ttl"] ?? 60),
                 validateResponses: (bool) ($cfg["validate_responses"] ?? false),
+                rateLimits: $cfg["rate_limits"] ?? [1 => 20, 120 => 100],
                 rateLimiter: $app->bound(\Timmsy\PiltoverClient\RateLimit\RateLimiter::class)
                     ? $app->make(\Timmsy\PiltoverClient\RateLimit\RateLimiter::class) : null,
             );

@@ -38,6 +38,14 @@ class RateLimiterTest extends TestCase
         }
     }
 
+    public function test_method_cooldown_leaves_other_operations_available(): void
+    {
+        $limiter = new InMemoryRateLimiter();
+        $limiter->observe('scope', 'a', new Response(429, ['X-Rate-Limit-Type' => 'method', 'Retry-After' => '3']), 0);
+        self::assertSame(0.0, $limiter->reserve('scope', 'b', 1));
+        self::assertSame(2.0, $limiter->reserve('scope', 'a', 1));
+    }
+
     public function test_http_date_and_missing_retry_after(): void
     {
         self::assertSame(5.0, InMemoryRateLimiter::retryAfter(new Response(429, ['Retry-After' => gmdate('D, d M Y H:i:s \G\M\T', 105)]), 100));

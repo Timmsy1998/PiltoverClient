@@ -37,6 +37,7 @@ class RiotClient implements RiotClientContract
         int $cacheTtl = 60,
         bool $validateResponses = false,
         ?callable $onEvent = null,
+        array $rateLimits = [1 => 20, 120 => 100],
     ) {
         foreach ([$apiKey, $tournamentApiKey, $rsoAccessToken] as $credential) {
             if ($credential !== null && preg_match('/[\x00-\x20\x7f]/', $credential)) {
@@ -46,7 +47,7 @@ class RiotClient implements RiotClientContract
         $this->configureRouting($platform, $regional, $platformTpl, $regionalTpl);
         $namespace = hash('sha256', serialize([$apiKey, $tournamentApiKey, $rsoAccessToken]));
         $this->transport = new JsonTransport($namespace, $timeout, $maxRetries, $maxWaitSeconds,
-            $rateLimiter, $handler, $clock, $sleep, $cache, $cacheTtl, $validateResponses, $onEvent);
+            $rateLimiter, $handler, $clock, $sleep, $cache, $cacheTtl, $validateResponses, $onEvent, $rateLimits);
     }
 
     private function configureRouting(string $platform, ?string $regional, string $platformTpl, string $regionalTpl): void
@@ -91,6 +92,11 @@ class RiotClient implements RiotClientContract
             }
         }
         return $result;
+    }
+
+    public function getRateLimitState(): array
+    {
+        return $this->transport->getRateLimitState();
     }
 
     public function clearCache(): void

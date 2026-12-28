@@ -7,6 +7,7 @@ interface RiotClientContract extends MatchHistoryContract
 {
     public function forPlatform(string $platform, ?string $regional = null): static;
     public function rankByPuuid(string $puuid): array;
+    public function getRateLimitState(): array;
     public function clearCache(): void;
     public function withoutCache(): static;
     public function ping(): string;

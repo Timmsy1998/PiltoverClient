@@ -32,7 +32,7 @@ final class MockRiotClient extends RiotClient
             return new FulfilledPromise($response);
         };
         parent::__construct('offline', $platform, tournamentApiKey: 'offline', rsoAccessToken: 'offline',
-            handler: HandlerStack::create($handler), validateResponses: $validateResponses);
+            handler: HandlerStack::create($handler), validateResponses: $validateResponses, rateLimits: []);
     }
 
     public function calls(): array

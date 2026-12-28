@@ -24,8 +24,9 @@ final class InMemoryRateLimiter implements RateLimiter
     public function reserve(string $scope, string $method, float $now): float
     {
         $keys = [$scope, $scope . ':' . $method];
-        $wait = max(0.0, ($this->cooldowns[$scope] ?? 0) - $now);
+        $wait = 0.0;
         foreach ($keys as $key) {
+            $wait = max($wait, ($this->cooldowns[$key] ?? 0) - $now);
             foreach ($this->windows[$key] ?? [] as $seconds => $window) {
                 if ($now >= $window['reset']) {
                     $this->windows[$key][$seconds]['count'] = 0;
@@ -62,8 +63,8 @@ final class InMemoryRateLimiter implements RateLimiter
             }
         }
         if ($response->getStatusCode() === 429) {
-            // Conservatively halt the entire credential/host scope, including service/unknown limits.
-            $this->cooldowns[$scope] = max($this->cooldowns[$scope] ?? 0, $now + self::retryAfter($response, $now));
+            $key = $response->getHeaderLine('X-Rate-Limit-Type') === 'method' ? $scope . ':' . $method : $scope;
+            $this->cooldowns[$key] = max($this->cooldowns[$key] ?? 0, $now + self::retryAfter($response, $now));
         }
     }
 

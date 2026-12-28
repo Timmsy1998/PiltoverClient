@@ -61,6 +61,19 @@ class TransportOptionsTest extends TestCase
         self::assertStringNotContainsString('player', json_encode($events));
     }
 
+    public function test_local_rate_windows_apply_before_headers_and_hide_credentials(): void
+    {
+        $now = 100;
+        $handler = HandlerStack::create(new MockHandler([new Response(200, [], '{}'), new Response(200, [], '{}')]));
+        $client = new RiotClient('secret', handler: $handler, clock: function () use (&$now) { return $now; },
+            sleep: function ($seconds) use (&$now) { $now += $seconds; }, rateLimits: [3 => 1]);
+        $client->platformStatus();
+        $client->platformStatus();
+        self::assertSame(103.0, $now);
+        self::assertSame([['host' => 'euw1.api.riotgames.com', 'seconds' => 3, 'limit' => 1,
+            'count' => 1, 'reset' => 106.0]], $client->getRateLimitState());
+    }
+
     public function test_error_categories_and_retry_statuses(): void
     {
         foreach ([401 => 'authentication', 403 => 'authentication', 404 => 'not-found', 429 => 'rate-limit',

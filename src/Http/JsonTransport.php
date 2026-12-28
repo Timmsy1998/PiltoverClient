@@ -21,6 +21,7 @@ final class JsonTransport
     private \Closure $sleep;
 
     private ?\Closure $onEvent;
+    private array $windows = [];
 
     public function __construct(
         private string $namespace,
@@ -35,7 +36,13 @@ final class JsonTransport
         private int $cacheTtl,
         private bool $validateResponses,
         ?callable $onEvent,
+        private array $rateLimits = [],
     ) {
+        foreach ($rateLimits as $seconds => $limit) {
+            if (!is_int($seconds) || $seconds < 1 || !is_int($limit) || $limit < 1) {
+                throw new \InvalidArgumentException('Rate windows require positive integer seconds and counts.');
+            }
+        }
         if ($cacheTtl < 1) {
             throw new \InvalidArgumentException('Cache TTL must be positive.');
         }
@@ -116,12 +123,51 @@ final class JsonTransport
         return $result;
     }
 
+    public function getRateLimitState(): array
+    {
+        $now = ($this->clock)();
+        $snapshot = [];
+        foreach ($this->windows as $scope => $buckets) {
+            $host = parse_url(substr($scope, strpos($scope, ':') + 1), PHP_URL_HOST);
+            foreach ($buckets as $seconds => $bucket) {
+                $snapshot[] = ['host' => $host, 'seconds' => $seconds, 'limit' => $this->rateLimits[$seconds],
+                    'count' => $now >= $bucket['reset'] ? 0 : $bucket['count'], 'reset' => $bucket['reset']];
+            }
+        }
+        return $snapshot;
+    }
+
+    private function reserve(string $scope, string $operation): float
+    {
+        $now = ($this->clock)();
+        $delay = 0.0;
+        foreach ($this->rateLimits as $seconds => $limit) {
+            $bucket = $this->windows[$scope][$seconds] ?? null;
+            if ($bucket && $bucket['count'] >= $limit) {
+                $delay = max($delay, $bucket['reset'] - $now);
+            }
+        }
+        if ($delay > 0) {
+            return $delay;
+        }
+        $delay = $this->rateLimiter->reserve($scope, $operation, $now);
+        if ($delay <= 0) {
+            foreach ($this->rateLimits as $seconds => $limit) {
+                if (($this->windows[$scope][$seconds]['reset'] ?? -INF) <= $now) {
+                    $this->windows[$scope][$seconds] = ['count' => 0, 'reset' => $now + $seconds];
+                }
+                $this->windows[$scope][$seconds]['count']++;
+            }
+        }
+        return $delay;
+    }
+
     private function send(string $endpoint, string $operation, string $method, string $scope,
         #[\SensitiveParameter] string $url, #[\SensitiveParameter] array $options): string
     {
         $waited = 0.0;
         for ($attempt = 0; ; $attempt++) {
-            while (($delay = $this->rateLimiter->reserve($scope, $operation, ($this->clock)())) > 0) {
+            while (($delay = $this->reserve($scope, $operation)) > 0) {
                 $this->wait($delay, $waited, $endpoint);
             }
             $this->emit('request', $endpoint, ['attempt' => $attempt]);
