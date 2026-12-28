@@ -43,4 +43,4 @@ jobs:
           php-version: '8.2'
           coverage: none
       - run: composer update --no-dev --no-interaction --prefer-dist
-      - run: php -r 'require "vendor/autoload.php"; $client = new Timmsy\PiltoverClient\Http\RiotClient("fake"); if (count($client->endpoints()) !== 50) exit(1);'
+      - run: php -r 'require "vendor/autoload.php"; $client = new Timmsy\PiltoverClient\Http\RiotClient("fake"); if (count($client->endpoints()) !== 53) exit(1);'
